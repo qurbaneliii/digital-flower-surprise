@@ -50,16 +50,18 @@ function resize() {
 }
 
 function tick(now: number) {
-  const delta = previous ? Math.min(.18, (now - previous) / 1000) : 0
+  const elapsed = previous ? (now - previous) / 1000 : 0
+  const delta = Math.min(.18, elapsed)
   previous = now
   time += delta
   hover += ((hovered && !preference.matches ? 1 : 0) - hover) * ease(0, .13, delta)
-  if (state === 'gift-opening' || state === 'flower-reveal') {
-    reveal = Math.min(duration, reveal + delta * (preference.matches ? 4.5 : 1))
+  const revealing = state === 'gift-opening' || state === 'flower-reveal'
+  if (revealing) {
+    reveal = Math.min(duration, reveal + elapsed * (preference.matches ? 4.5 : 1))
     if (reveal >= duration) setState('flower-idle')
     else if (reveal >= 1.54) setState('flower-reveal')
   }
-  draw(delta)
+  if (revealing || !preference.matches) draw(delta)
   frameId = requestAnimationFrame(tick)
 }
 
@@ -79,6 +81,7 @@ canvas.addEventListener('webglcontextlost', event => {
   resize()
 }, { once: true })
 
+preference.addEventListener('change', resize)
 const observer = new ResizeObserver(resize)
 observer.observe(stage)
 document.addEventListener('visibilitychange', () => {
@@ -89,6 +92,7 @@ document.addEventListener('visibilitychange', () => {
 window.addEventListener('pagehide', event => {
   if (event.persisted) return
   observer.disconnect()
+  preference.removeEventListener('change', resize)
   cancelAnimationFrame(frameId)
   artwork.dispose()
 })
